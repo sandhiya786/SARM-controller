@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sarm Robo Control Panel</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Configure Tailwind CSS to use the Inter font and enable rounded corners
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom styles for better aesthetics and slider tracking */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        /* Custom track color for sliders */
+        input[type="range"]::-webkit-slider-runnable-track {
+            background: #d1d5db;
+            border-radius: 4px;
+            height: 8px;
+        }
+        input[type="range"]::-moz-range-track {
+            background: #d1d5db;
+            border-radius: 4px;
+            height: 8px;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div id="app" class="max-w-4xl mx-auto">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl font-extrabold text-gray-900 tracking-tight">
+                Lam Research Sarm Robo Controller
+            </h1>
+            <p class="mt-2 text-lg text-gray-500">
+                Control the base movement (ESP 1) and the five servo motors (ESP 2) in real-time.
+            </p>
+            <div id="status-message" class="mt-4 text-sm font-medium p-3 rounded-lg text-center hidden"></div>
+        </header>
+
+        <!-- Main Control Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            
+            <!-- 1. Base Movement Control (ESP 1) -->
+            <div class="p-6 bg-white rounded-xl shadow-2xl border border-gray-100">
+                <h2 class="text-2xl font-bold mb-4 text-indigo-700">Base Movement Control (ESP 1)</h2>
+                <p class="text-sm text-gray-500 mb-6">Sends command to the server for the ESP controlling the wheels/base.</p>
+
+                <div class="flex flex-col items-center space-y-2">
+                    <!-- Forward Button -->
+                    <button id="btn-front" onclick="sendCommand('FRONT')" class="w-24 p-3 bg-indigo-600 text-white font-semibold rounded-lg shadow-md hover:bg-indigo-700 transition duration-150 transform hover:scale-105">
+                        <svg class="w-6 h-6 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"></path></svg>
+                        FRONT
+                    </button>
+                    
+                    <div class="flex space-x-2">
+                        <!-- Left Button -->
+                        <button id="btn-left" onclick="sendCommand('LEFT')" class="w-24 p-3 bg-indigo-500 text-white font-semibold rounded-lg shadow-md hover:bg-indigo-600 transition duration-150 transform hover:scale-105">
+                            <svg class="w-6 h-6 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                            LEFT
+                        </button>
+                        
+                        <!-- Stop Button -->
+                        <button id="btn-stop" onclick="sendCommand('STOP')" class="w-24 p-3 bg-red-600 text-white font-bold rounded-lg shadow-md hover:bg-red-700 transition duration-150 transform hover:scale-105">
+                            STOP
+                        </button>
+
+                        <!-- Right Button -->
+                        <button id="btn-right" onclick="sendCommand('RIGHT')" class="w-24 p-3 bg-indigo-500 text-white font-semibold rounded-lg shadow-md hover:bg-indigo-600 transition duration-150 transform hover:scale-105">
+                            <svg class="w-6 h-6 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                            RIGHT
+                        </button>
+                    </div>
+
+                    <!-- Back Button -->
+                    <button id="btn-back" onclick="sendCommand('BACK')" class="w-24 p-3 bg-indigo-600 text-white font-semibold rounded-lg shadow-md hover:bg-indigo-700 transition duration-150 transform hover:scale-105">
+                        <svg class="w-6 h-6 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path></svg>
+                        BACK
+                    </button>
+                </div>
+                <div class="mt-6 p-3 bg-indigo-50 rounded-lg text-center">
+                    <span class="font-semibold text-gray-700">Last Command Sent:</span> 
+                    <span id="movement-output" class="font-mono text-indigo-700 text-lg">STOP</span>
+                </div>
+            </div>
+
+            <!-- 2. Arm Control Sliders (ESP 2) -->
+            <div class="p-6 bg-white rounded-xl shadow-2xl border border-gray-100">
+                <h2 class="text-2xl font-bold mb-4 text-teal-700">Arm Servo Control (ESP 2)</h2>
+                <p class="text-sm text-gray-500 mb-6">Set precise angles for the 5 arm motors (0° to 180°).</p>
+
+                <div id="servo-sliders" class="space-y-6 mb-8">
+                    <!-- Sliders will be dynamically generated here -->
+                </div>
+
+                <button id="send-arm-btn" onclick="sendArmCommand()" 
+                        class="w-full p-4 bg-teal-600 text-white font-bold text-xl rounded-lg shadow-lg hover:bg-teal-700 transition duration-150 transform hover:scale-[1.01] hover:shadow-xl">
+                    <svg class="w-6 h-6 inline mr-2 -mt-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
+                    SEND ARM COMMAND
+                </button>
+                <div class="mt-6 p-3 bg-teal-50 rounded-lg text-center">
+                    <span class="font-semibold text-gray-700">Last JSON Sent:</span> 
+                    <span id="arm-output" class="font-mono text-teal-700 text-xs break-all">[90, 90, 90, 90, 90]</span>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // NOTE: The base URL is configured for your server.
+        const API_BASE_URL = 'http://localhost:3000/api/sarm';
+        const SERVO_LABELS = ['Rotate', 'Link 1', 'Link 2', 'Holder', 'Gripper'];
+        
+        // Initial state for sliders
+        let currentArmAngles = SERVO_LABELS.map(() => 90); 
+
+        /**
+         * Helper function to show temporary status messages.
+         */
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('status-message');
+            statusDiv.textContent = message;
+            statusDiv.className = 'mt-4 text-sm font-medium p-3 rounded-lg text-center';
+            if (type === 'success') {
+                statusDiv.classList.add('bg-green-100', 'text-green-700');
+            } else {
+                statusDiv.classList.add('bg-red-100', 'text-red-700');
+            }
+            statusDiv.classList.remove('hidden');
+            setTimeout(() => {
+                statusDiv.classList.add('hidden');
+            }, 3000);
+        }
+
+        /**
+         * 1. Generates the 5 servo control sliders dynamically.
+         */
+        function generateSliders() {
+            const container = document.getElementById('servo-sliders');
+            container.innerHTML = SERVO_LABELS.map((label, index) => `
+                <div class="servo-control">
+                    <div class="flex justify-between items-center mb-1">
+                        <label for="slider-${index}" class="text-lg font-medium text-gray-700">${label}</label>
+                        <span id="value-${index}" class="text-xl font-bold text-teal-600 w-12 text-right">${currentArmAngles[index]}°</span>
+                    </div>
+                    <input type="range" min="0" max="180" value="${currentArmAngles[index]}" data-index="${index}"
+                           id="slider-${index}" oninput="updateArmAngle(this)"
+                           class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer range-lg accent-teal-600">
+                </div>
+            `).join('');
+        }
+
+        /**
+         * Updates the internal angle state when a slider is moved.
+         */
+        function updateArmAngle(slider) {
+            const index = parseInt(slider.getAttribute('data-index'));
+            const value = parseInt(slider.value);
+            
+            // Update the display value next to the label
+            document.getElementById(`value-${index}`).textContent = `${value}°`;
+            
+            // Update the internal state array
+            currentArmAngles[index] = value;
+        }
+
+        /**
+         * 2. Sends the base movement command (FRONT, BACK, etc.) to the POST /api/sarm/move endpoint.
+         */
+        async function sendCommand(direction) {
+            const endpoint = `${API_BASE_URL}/move`; // POST /api/sarm/move
+            document.getElementById('movement-output').textContent = direction;
+
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    // Sends the required JSON body: { "direction": "..." }
+                    body: JSON.stringify({ direction: direction }) 
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+
+                showStatus(`Movement command '${direction}' sent successfully!`, 'success');
+            } catch (error) {
+                console.error('Error sending movement command:', error);
+                showStatus(`Failed to send movement command: ${error.message}`, 'error');
+            }
+        }
+
+        /**
+         * 3. Sends the 5 servo angles to the POST /api/sarm/arm endpoint.
+         */
+        async function sendArmCommand() {
+            const endpoint = `${API_BASE_URL}/arm`; // POST /api/sarm/arm
+            const jsonArrayString = JSON.stringify(currentArmAngles);
+            
+            // Update the display immediately
+            document.getElementById('arm-output').textContent = jsonArrayString;
+            
+            // Disable button during fetch
+            const button = document.getElementById('send-arm-btn');
+            button.disabled = true;
+            button.textContent = 'Sending...';
+
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    // Sends the required JSON array: { "angles": [...] }
+                    body: JSON.stringify({ angles: currentArmAngles }) 
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+
+                showStatus('Arm angles JSON array sent successfully!', 'success');
+            } catch (error) {
+                console.error('Error sending arm command:', error);
+                showStatus(`Failed to send arm command: ${error.message}`, 'error');
+            } finally {
+                button.disabled = false;
+                button.innerHTML = '<svg class="w-6 h-6 inline mr-2 -mt-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>SEND ARM COMMAND';
+            }
+        }
+
+        // Initialize sliders on page load
+        window.onload = generateSliders;
+    </script>
+</body>
+</html>
